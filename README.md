@@ -1,6 +1,6 @@
-# How Much Volatility Fits Under a Risk Limit?
+# MAD-Based and L-Moment-Based Risk Limits
 
-Code for the working paper *How Much Volatility Fits Under a Risk Limit? Median MAD, L-Moments, and Tail Risk in Bond ETF Portfolios* by Eugene Pinsky.
+Code for the working paper *MAD-Based and L-Moment-Based Risk Limits and Tail Risk in Bond ETF Portfolios* by Eugene Pinsky.
 
 A portfolio may be no riskier than its benchmark. How much volatility that allows depends on the measure in which risk is stated, because measures differ in how they treat heavy tails. We compare six measures on US bond ETFs from 2009 to 2026.
 
