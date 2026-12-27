@@ -25,6 +25,14 @@ Portfolios that maximize yield under a risk limit, compared with a volatility li
 | `lscale_tail` | 0.0% | -0.1% |
 | `cvar` | -2.7% | -3.0% |
 
+Limits on quantile ranges, which are not convex, are tested separately (`scripts/quantile_limits.py`):
+
+| Limit stated in | Realized volatility | Average loss on the worst 1% of days |
+|---|---|---|
+| Interquartile range | +14.9% | +15.8% |
+| 90% range, Q(0.95) - Q(0.05) | +4.7% | +4.0% |
+| 95% range, Q(0.975) - Q(0.025) | +1.6% | +1.4% |
+
 Sharpe ratios do not differ reliably.
 
 ## Run it
@@ -35,6 +43,7 @@ pytest                                   # no data needed
 python scripts/download_data.py          # Yahoo Finance prices, written to data/
 python scripts/run_backtests.py          # about 3 minutes on two cores
 python scripts/compare_measures.py       # about 3 minutes
+python scripts/quantile_limits.py        # about 5 minutes
 python scripts/make_paper_outputs.py     # tables and figures, written to paper/
 ```
 
@@ -53,6 +62,7 @@ The paper uses data through 24 December 2026. A later download adds days and may
 
 ```
 src/risk_measures.py            measures, exchange rate, and solver
+src/quantile_ranges.py          local search for limits on quantile ranges
 src/theory.py                   exchange rates for Student t and mixture distributions
 src/bonds.py                    fund lists, data, and portfolio problems
 src/backtest.py                 schedules, costs, and bootstrap
@@ -61,6 +71,7 @@ tests/                          definitions, Proposition 1, solver, and backtest
 results/differences.csv         differences from the volatility portfolio, with intervals
 results/averages.csv            performance and holdings
 results/allowed_vs_realized.csv extra volatility in the window and afterward
+results/quantile_limits.csv     limits on quantile ranges
 results/funds.csv               scale and shape of each fund
 ```
 
@@ -69,6 +80,7 @@ In `differences.csv`, volatility and worst loss are percentages of the volatilit
 ## Known limits
 
 - 19 of the 104,544 optimizations are not solved to tolerance, all in robustness checks. In 18 of them, on the first date of the wider sample (2 January 2008), too few funds or too little benchmark history is available; all six measures then hold the same position until the next rebalancing. The other one stops within a few parts per million of the solution.
+- Portfolios with quantile limits are local optima, the best found from six starting points.
 - Prices are used as reported, including departures from net asset value in March 2020.
 - IGSB, IGIB, IGLB and USIG changed indices on 1 August 2018.
 

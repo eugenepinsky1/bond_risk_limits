@@ -106,6 +106,22 @@ def variation_tables(diff):
     table("durrobust", [[label] + [cell(f"rate: {v}", m, "worst_loss") for m in OTHERS] for label, v in rate])
 
 
+def quantile_table(q):
+    q = q.set_index("range")
+    columns = ["iqr", "range90", "range95"]
+    line = lambda label, c, k: [label] + [num(q.loc[n, c], k) for n in columns]
+    rows = [r"\multicolumn{4}{l}{\emph{Exchange rate $e_\rho$}}\\", line("Student $t$, 4 degrees of freedom", "t4", 2),
+            line(r"Mixture, 5\% stress days, $5\times$ volatility", "mixture", 2), line("IEF (Treasury 7--10 years)", "IEF", 2),
+            line("HYG (high yield)", "HYG", 2), r"\midrule",
+            r"\multicolumn{4}{l}{\emph{Difference from the volatility limit, with 95\% confidence interval}}\\",
+            line(r"Volatility allowed in the window (\%)", "allowed", 1)]
+    for label, c, k in ((r"Realized volatility (\%)", "volatility", 1), (r"Worst-1\% loss (\%)", "worst_loss", 1), ("Sharpe ratio", "sharpe", 3)):
+        rows += [line(label, c, k), [""] + [f"[{num(q.loc[n, c + '_low'], k)}, {num(q.loc[n, c + '_high'], k)}]" for n in columns],
+                 [r"\quad settings above zero (of 18)"] + [str(q.loc[n, c + "_positive"]) for n in columns]]
+    rows += [r"\midrule", line(r"High-yield and emerging-market funds (\%)", "high_yield_and_emerging", 1), line(r"Distribution yield (\%)", "yield", 2)]
+    table("quantile", rows)
+
+
 def exchange_figure(facts):
     fig, (a, b) = plt.subplots(1, 2, figsize=(7.0, 3.0))
     dof = [3, 3.5, 4, 5, 6, 8, 10, 15, 20, 30]
@@ -157,5 +173,6 @@ if __name__ == "__main__":
     main_table("main", "limit", averages, differences)
     main_table("duration", "rate", averages, differences)
     variation_tables(differences)
+    quantile_table(pd.read_csv(ROOT / "results" / "quantile_limits.csv"))
     exchange_figure(facts)
     realized_figure(pd.read_csv(ROOT / "results" / "allowed_vs_realized.csv"))

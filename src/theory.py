@@ -28,3 +28,12 @@ def mixture(p, ratio):
     x = np.linspace(-50, 50, 1_000_001)
     cdf = (1 - p) * stats.norm.cdf(x) + p * stats.norm.cdf(x / ratio)
     return _rates(np.interp(_u, cdf, x), (1 - p + p * ratio**2) ** 0.5)
+
+
+def quantile_range_rates(p):
+    """Exchange rates of the range between quantiles p and 1 - p for two heavy-tailed distributions."""
+    normal = 2 * stats.norm.ppf(1 - p)
+    x = np.linspace(-50, 50, 1_000_001)
+    cdf = 0.95 * stats.norm.cdf(x) + 0.05 * stats.norm.cdf(x / 5)
+    high, low = np.interp([1 - p, p], cdf, x)
+    return {"t4": normal * 2**0.5 / (2 * stats.t.ppf(1 - p, 4)), "mixture": normal * (0.95 + 0.05 * 25) ** 0.5 / (high - low)}

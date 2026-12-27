@@ -8,6 +8,7 @@ from scipy.optimize import minimize
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent / "src"))
 from backtest import bootstrap_indices, run_schedule
 from bonds import beta_absolute, beta_least_squares
+from quantile_ranges import RANGES, max_yield, width
 from risk_measures import MEASURES, NORMAL_VALUE, exchange_rate, order_weights, risk, risk_and_gradient, solve, t_m
 from theory import mixture, student_t
 
@@ -109,3 +110,17 @@ def test_buy_and_hold_drifts():
 def test_bootstrap_blocks():
     i = next(bootstrap_indices(50_000, 1))
     assert np.mean(np.diff(i) != 1) == pytest.approx(1 / 21, rel=0.1)
+
+
+@pytest.mark.parametrize("tail", RANGES.values())
+def test_quantile_limit(tail, panel):
+    income = np.linspace(0.01, 0.06, 8)
+    limit = width(panel[:, 3], tail)
+    w, values = max_yield(panel, tail, income, limit, 0.6, [np.ones(8) / 8, np.eye(8)[0]])
+    assert w.sum() == pytest.approx(1) and w.max() <= 0.6 + 1e-9
+    assert width(panel @ w, tail) <= limit * (1 + 1e-6) and w @ income == pytest.approx(max(values))
+
+
+def test_quantile_range_is_not_convex():
+    x = np.array([[-9, 0], [0, -9], [0, 0], [0, 0], [0, 0], [0, 0], [0, 0], [0, 0], [1, 0], [0, 1]], float)
+    assert width(x @ [0.5, 0.5], 0.1) > (width(x[:, 0], 0.1) + width(x[:, 1], 0.1)) / 2
