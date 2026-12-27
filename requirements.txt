@@ -1,0 +1,7 @@
+numpy
+pandas
+scipy
+highspy
+matplotlib
+pytest
+yfinance
