@@ -29,7 +29,7 @@ Limits on quantile ranges, which are not convex, are tested separately (`scripts
 
 | Limit stated in | Realized volatility | Average loss on the worst 1% of days |
 |---|---|---|
-| Interquartile range | +14.9% | +15.8% |
+| Interquartile range | +15.0% | +15.9% |
 | 90% range, Q(0.95) - Q(0.05) | +4.7% | +4.0% |
 | 95% range, Q(0.975) - Q(0.025) | +1.6% | +1.4% |
 
@@ -47,7 +47,7 @@ python scripts/quantile_limits.py        # about 5 minutes
 python scripts/make_paper_outputs.py     # tables and figures, written to paper/
 ```
 
-The paper uses data through 24 December 2026. A later download adds days and may change adjusted prices slightly, so results will not match to the last digit.
+The paper uses data through 31 December 2026. A later download adds days and may change adjusted prices slightly, so results will not match to the last digit.
 
 ## Design
 
@@ -79,9 +79,10 @@ In `differences.csv`, volatility and worst loss are percentages of the volatilit
 
 ## Known limits
 
-- 19 of the 104,544 optimizations are not solved to tolerance, all in robustness checks. In 18 of them, on the first date of the wider sample (2 January 2008), too few funds or too little benchmark history is available; all six measures then hold the same position until the next rebalancing. The other one stops within a few parts per million of the solution.
+- 22 of the 104,544 optimizations are not solved to tolerance. In 18 of them, on the first date of the wider sample (2 January 2008), too few funds or too little benchmark history is available; all six measures then hold the same position until the next rebalancing. The other four, portfolios that minimize the second L-moment in July to September 2020, stop within about one part per million of the minimum risk.
 - Portfolios with quantile limits are local optima, the best found from six starting points.
-- Prices are used as reported, including departures from net asset value in March 2020.
+- Yahoo Finance omitted the distributions of TLH, TIP, MUB and SHYG on 18 December 2026. `src/bonds.py` adds them (`OMITTED`) and adjusts earlier prices; the largest effect on any reported average is far below rounding.
+- Apart from that, prices are used as reported, including departures from net asset value in March 2020.
 - IGSB, IGIB, IGLB and USIG changed indices on 1 August 2018.
 
 ## License

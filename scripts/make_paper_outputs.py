@@ -8,7 +8,7 @@ import matplotlib.pyplot as plt
 import pandas as pd
 
 from run_backtests import ROOT
-from bonds import CLASSES, DATA, MAIN, load_panels
+from bonds import CLASSES, MAIN, load_panels, load_prices
 from risk_measures import MEASURES, exchange_rate, t_m
 from theory import mixture, student_t
 
@@ -39,9 +39,8 @@ def table(name, rows):
 
 
 def funds_table(main):
-    price = pd.read_csv(DATA / "adjusted_close.csv", index_col="Date", parse_dates=True)
-    paid = pd.read_csv(DATA / "distributions.csv", index_col="Date", parse_dates=True).reindex(price.index).fillna(0)
-    close = pd.read_csv(DATA / "close.csv", index_col="Date", parse_dates=True)
+    price, close, paid = load_prices()
+    paid = paid.reindex(price.index).fillna(0)
     yields = (paid.rolling(252).sum() / close).shift(1)
     first = main.starts[0]
     rows, facts = [], []

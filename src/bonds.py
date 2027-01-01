@@ -26,6 +26,11 @@ MAIN = ["SHV", "SHY", "IEI", "IEF", "TLH", "TLT", "TIP", "MBB", "MUB", "IGSB", "
 TREASURY = ["SHV", "SHY", "IEI", "IEF", "TLH", "TLT"]
 BENCHMARKS = ["AGG", "IEI", "IEF"]
 
+# Distributions that Yahoo Finance omitted in the download of 1 January 2027 (US dollars per share).
+# The other monthly funds show theirs on the same date; amounts are from public dividend calendars.
+OMITTED = {("2026-12-18", "TLH"): 0.3831, ("2026-12-18", "TIP"): 0.4447,
+           ("2026-12-18", "MUB"): 0.3049, ("2026-12-18", "SHYG"): 0.2551}
+
 
 @dataclass
 class Panel:
@@ -38,11 +43,32 @@ class Panel:
     starts: np.ndarray      # positions of the rebalancing dates
 
 
+def add_omitted(price, close, paid, omitted=OMITTED):
+    """Add distributions missing from the download and adjust earlier prices for them.
+
+    Does nothing for a distribution that the download already contains.
+    """
+    price, paid = price.copy(), paid.copy()
+    for (day, fund), amount in omitted.items():
+        day = pd.Timestamp(day)
+        if day not in close.index or (day in paid.index and paid.loc[day, fund] > 0):
+            continue
+        paid.loc[day, fund] = amount
+        before = close.index < day
+        price.loc[before, fund] *= 1 - amount / close.loc[before, fund].iloc[-1]
+    return price, close, paid.sort_index().fillna(0)
+
+
+def load_prices():
+    """Adjusted closes, closes, and distributions, with omitted distributions restored."""
+    read = lambda f: pd.read_csv(DATA / f, index_col="Date", parse_dates=True)
+    return add_omitted(read("adjusted_close.csv"), read("close.csv"), read("distributions.csv"))
+
+
 def load_panels():
     """main: 14 funds from 2009; treasury: six of them; wide: 26 funds that enter after a year of data."""
-    read = lambda f: pd.read_csv(DATA / f, index_col="Date", parse_dates=True)
-    price, close, paid = read("adjusted_close.csv"), read("close.csv"), read("distributions.csv")
-    bill = read("treasury_bill.csv").iloc[:, 0]
+    price, close, paid = load_prices()
+    bill = pd.read_csv(DATA / "treasury_bill.csv", index_col="Date", parse_dates=True).iloc[:, 0]
     cash = bill.reindex(price.index).ffill().shift(1).clip(lower=0) / 100 / DAYS
     yields = (paid.reindex(price.index).fillna(0).rolling(DAYS).sum() / close).shift(1)
     common = price[MAIN].dropna().index

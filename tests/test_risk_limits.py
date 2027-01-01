@@ -2,12 +2,13 @@ import sys
 from pathlib import Path
 
 import numpy as np
+import pandas as pd
 import pytest
 from scipy.optimize import minimize
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent / "src"))
 from backtest import bootstrap_indices, run_schedule
-from bonds import beta_absolute, beta_least_squares
+from bonds import add_omitted, beta_absolute, beta_least_squares
 from quantile_ranges import RANGES, max_yield, width
 from risk_measures import MEASURES, NORMAL_VALUE, exchange_rate, order_weights, risk, risk_and_gradient, solve, t_m
 from theory import mixture, student_t
@@ -124,3 +125,17 @@ def test_quantile_limit(tail, panel):
 def test_quantile_range_is_not_convex():
     x = np.array([[-9, 0], [0, -9], [0, 0], [0, 0], [0, 0], [0, 0], [0, 0], [0, 0], [1, 0], [0, 1]], float)
     assert width(x @ [0.5, 0.5], 0.1) > (width(x[:, 0], 0.1) + width(x[:, 1], 0.1)) / 2
+
+
+def test_omitted_distribution_is_restored_once():
+    days = pd.to_datetime(["2026-12-16", "2026-12-17", "2026-12-18", "2026-12-21"])
+    close = pd.DataFrame({"TLH": [100.0, 100.0, 99.0, 99.0], "TLT": [50.0, 50.0, 49.5, 49.5]}, index=days)
+    price = close.assign(TLT=[49.5, 49.5, 49.5, 49.5])
+    paid = pd.DataFrame({"TLH": [0.0], "TLT": [0.5]}, index=days[[2]])
+    omitted = {("2026-12-18", "TLH"): 1.0, ("2026-12-18", "TLT"): 0.5}
+    once = add_omitted(price, close, paid, omitted)
+    assert np.allclose(once[0]["TLH"].pct_change().iloc[1:], 0)
+    assert once[0]["TLT"].equals(price["TLT"])
+    assert once[2].loc["2026-12-18", "TLH"] == 1.0 and price["TLH"].iloc[0] == 100.0
+    twice = add_omitted(*once, omitted)
+    assert all(a.equals(b) for a, b in zip(once, twice))
